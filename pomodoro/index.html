@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tomi Pomodoro</title>
+<meta name="description" content="Pomodoro con mascota: Tomi pasea por tu pantalla y te avisa cada 30 minutos que toca descansar 5. Instalable en Windows.">
+<meta name="theme-color" content="#081424">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta property="og:title" content="Tomi Pomodoro">
+<meta property="og:description" content="Trabajá 30 minutos, descansá 5. Tomi te avisa.">
+<meta property="og:image" content="https://apps.quiron3d.com/img/pomodoro.webp">
+<style>
+/* Qlamps Liquid Glass: full-bleed ambient stage, interface floating above on translucent glass. */
+:root{
+  --bg:#081424;
+  --ambient:radial-gradient(1100px 700px at 58% 40%,rgba(40,74,120,.55),transparent 70%),radial-gradient(700px 380px at 60% 100%,rgba(245,196,81,.09),transparent 70%);
+  --glass:rgba(22,34,58,.46);
+  --glass-strong:rgba(16,26,46,.86);
+  --blur:28px;
+  --sheen:linear-gradient(160deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.035) 100%);
+  --edge:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 1px 0 rgba(255,255,255,.18);
+  --shadow:0 24px 60px rgba(0,0,0,.40);
+  --text:#F3F6FB;
+  --text-2:rgba(232,238,248,.80);
+  --text-3:rgba(232,238,248,.66);
+  --fill:rgba(255,255,255,.07);
+  --fill-hover:rgba(255,255,255,.12);
+  --seg:rgba(255,255,255,.16);
+  --seg-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.25);
+  --hair:rgba(255,255,255,.09);
+  --track:rgba(255,255,255,.14);
+  --accent:#F5C451;
+  --accent-text:#F5C451;
+  --on-accent:#1A1405;
+  --accent-soft:rgba(245,196,81,.18);
+  --info:#7FDBFF;
+  --info-soft:rgba(100,210,255,.20);
+  --tomato:#EF5444;
+  --tomato-dark:#B9372C;
+  --leaf:#4FB86C;
+  --r-panel:28px;--r-bar:22px;--r-control:12px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#E4EAF2;
+  --ambient:radial-gradient(1100px 700px at 58% 40%,rgba(255,255,255,.9),transparent 70%),radial-gradient(700px 380px at 60% 100%,rgba(245,196,81,.18),transparent 70%);
+  --glass:rgba(255,255,255,.52);
+  --glass-strong:rgba(250,252,255,.92);
+  --sheen:linear-gradient(160deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 72%,rgba(255,255,255,.25) 100%);
+  --edge:inset 0 0 0 1px rgba(255,255,255,.75),inset 0 1px 0 #fff,0 0 0 .5px rgba(16,32,64,.12);
+  --shadow:0 24px 60px rgba(30,50,90,.16);
+  --text:#0B1424;
+  --text-2:rgba(11,20,36,.76);
+  --text-3:rgba(11,20,36,.64);
+  --fill:rgba(11,20,36,.055);
+  --fill-hover:rgba(11,20,36,.09);
+  --seg:rgba(255,255,255,.96);
+  --seg-shadow:0 1px 2px rgba(16,32,64,.10),0 3px 10px rgba(16,32,64,.08);
+  --hair:rgba(11,20,36,.09);
+  --track:rgba(11,20,36,.12);
+  --accent-text:#8A5A00;
+  --accent-soft:rgba(245,196,81,.28);
+  --info:#0B6E99;
+  --info-soft:rgba(100,210,255,.22);
+  color-scheme:light;
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--ambient),var(--bg);color:var(--text);font:14px/1.45 var(--font);
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+}
+.glass{
+  background:var(--sheen),var(--glass);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(180%);backdrop-filter:blur(var(--blur)) saturate(180%);
+  box-shadow:var(--edge),var(--shadow);
+}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
+:is(button,summary,input,a,.pet):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{position:relative;height:100%;display:flex;flex-direction:column}
+
+/* ── Header bar ── */
+.bar{
+  margin:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
+  border-radius:var(--r-bar);height:60px;padding:0 10px 0 14px;
+  display:flex;align-items:center;gap:12px;position:relative;z-index:5;
+}
+.brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.brand .mark{width:30px;height:30px;border-radius:9px;flex:none;display:block}
+.tally{display:flex;align-items:center;gap:6px;color:var(--text-3);font-size:12px;font-weight:500;margin-left:6px}
+.tally i{width:8px;height:8px;border-radius:50%;background:var(--track)}
+.tally i.done{background:var(--tomato)}
+.bar .spacer{flex:1}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:var(--r-control);
+  background:var(--fill);color:var(--text);font-size:14px;font-weight:600;white-space:nowrap;
+  transition:background .2s var(--ease),filter .2s var(--ease);
+}
+.btn:hover{background:var(--fill-hover)}
+.btn svg{width:17px;height:17px;flex:none}
+.btn.primary{background:var(--accent);color:var(--on-accent);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(245,196,81,.28)}
+.btn.primary:hover{filter:brightness(1.05);background:var(--accent)}
+.btn.icon{width:40px;padding:0;justify-content:center}
+
+/* ── Stage & pet ── */
+.stage{position:relative;flex:1;min-height:0}
+.pet{position:absolute;left:0;top:0;width:96px;height:104px;cursor:pointer;user-select:none;z-index:2;will-change:transform;touch-action:none}
+.pet .body-wrap{width:100%;height:100%;transform-origin:50% 100%;filter:drop-shadow(0 10px 10px rgba(0,0,0,.28))}
+.pet.walking .body-wrap{animation:waddle .45s ease-in-out infinite alternate}
+.pet.alert .body-wrap{animation:hop .5s ease-in-out infinite}
+.pet.sleep .body-wrap{animation:breathe 2.6s ease-in-out infinite}
+.pet svg{width:100%;height:100%;overflow:visible}
+.pet .flip{transform-origin:50% 50%;transform-box:fill-box}
+.pet.face-left .flip{transform:scaleX(-1)}
+.pet .eye{transform-origin:center;transform-box:fill-box;animation:blink 4.5s infinite}
+.pet.sleep .eye{display:none}
+.pet .eye-closed{display:none}
+.pet.sleep .eye-closed{display:inline}
+.pet .foot{transform-box:fill-box;transform-origin:50% 0}
+.pet.walking .foot.l{animation:step .45s ease-in-out infinite alternate}
+.pet.walking .foot.r{animation:step .45s ease-in-out infinite alternate-reverse}
+.zzz{position:absolute;right:-6px;top:-14px;font-weight:700;color:var(--info);opacity:0}
+.pet.sleep .zzz{animation:zzz 2.6s ease-in-out infinite}
+@keyframes waddle{from{transform:rotate(-5deg)}to{transform:rotate(5deg) translateY(-3px)}}
+@keyframes hop{0%,100%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-22px) scale(.95,1.05)}60%{transform:translateY(0) scale(1.08,.92)}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.04,.96)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes step{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes zzz{0%{opacity:0;transform:translate(0,6px)}40%{opacity:1}100%{opacity:0;transform:translate(10px,-14px)}}
+
+.bubble{
+  position:absolute;left:0;top:0;z-index:4;max-width:min(250px,calc(100vw - 32px));
+  background:var(--sheen),var(--glass-strong);
+  -webkit-backdrop-filter:blur(var(--blur)) saturate(180%);backdrop-filter:blur(var(--blur)) saturate(180%);
+  box-shadow:var(--edge),var(--shadow);
+  border-radius:16px;padding:10px 14px;font-weight:600;font-size:14px;line-height:1.35;color:var(--text);pointer-events:none;
+}
+.bubble.big{font-size:16px;box-shadow:inset 0 0 0 2px var(--accent),var(--shadow)}
+.bubble.calm{box-shadow:inset 0 0 0 2px var(--info),var(--shadow)}
+
+/* ── Timer panel ── */
+.dock{
+  position:relative;z-index:5;display:flex;justify-content:center;
+  padding-block:0 max(16px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.panel{border-radius:var(--r-panel);padding:18px 20px;width:100%;max-width:580px;display:flex;flex-direction:column;gap:14px}
+.main{display:flex;align-items:center;gap:20px}
+.ring{position:relative;width:116px;height:116px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .track{stroke:var(--track)}
+.ring .prog{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .3s}
+.panel.on-break .ring .prog{stroke:var(--info)}
+.time{position:absolute;inset:0;display:grid;place-items:center;font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.phase{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.chip{align-self:flex-start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text)}
+.panel.on-break .chip{background:var(--info-soft);color:var(--info)}
+.phase h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.phase p{margin:0;color:var(--text-3);font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.seg{display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--fill)}
+.seg button{height:34px;padding:0 13px;border-radius:10px;font-size:13px;font-weight:500;color:var(--text-2);transition:background .2s var(--ease)}
+.seg button:hover{background:var(--fill)}
+.seg button[aria-pressed="true"]{background:var(--seg);box-shadow:var(--seg-shadow);color:var(--text)}
+details{border-top:1px solid var(--hair);padding-top:10px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text-2);list-style:none;display:flex;align-items:center;gap:6px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s var(--ease)}
+details[open] summary::before{transform:rotate(45deg)}
+.settings{display:flex;flex-wrap:wrap;gap:12px 18px;padding-top:12px;align-items:center}
+.field{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2)}
+.field input{width:62px;height:36px;padding:0 10px;border-radius:10px;border:0;background:var(--fill);color:var(--text);font:600 14px var(--font);font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px var(--hair)}
+.hint{width:100%;margin:0;font-size:12px;color:var(--text-3)}
+
+/* ── Floating (Picture-in-Picture) window ── */
+body.pip{overflow:hidden}
+.pip-wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+.pip-stage{position:relative;flex:1;min-height:0}
+.pip-stage .pet{width:72px;height:78px}
+.pip-bar{display:flex;align-items:center;gap:8px;margin:0 8px 8px;padding:8px 8px 8px 12px;border-radius:16px}
+.pip-bar .time{position:static;display:block;font-size:20px;flex:1}
+.pip-bar .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.pip-bar.on-break .dot{background:var(--info)}
+.pip-bar .btn{height:34px;font-size:13px;padding:0 12px}
+.pip-stage .bubble{font-size:13px;max-width:calc(100vw - 16px)}
+
+@media (max-width:560px){
+  .tally,.btn .lbl{display:none}
+  .main{flex-direction:column;text-align:center;gap:12px}
+  .phase{align-items:center}
+  .chip{align-self:center}
+  .controls{justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.pet .body-wrap,.pet .foot,.pet .eye{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar glass">
+    <div class="brand">
+      <img class="mark" src="icons/icon-192.png" alt="" width="30" height="30">
+      Tomi Pomodoro
+    </div>
+    <div class="tally" id="tally" aria-label="Pomodoros completados hoy"></div>
+    <div class="spacer"></div>
+    <button class="btn" id="floatBtn" type="button" hidden title="Abrir a Tomi en una ventanita siempre visible">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3"/><rect x="12" y="11" width="7" height="5" rx="1.5" fill="currentColor"/></svg>
+      <span class="lbl">Modo flotante</span>
+    </button>
+    <button class="btn primary" id="installBtn" type="button" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      <span class="lbl">Instalar app</span>
+    </button>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="pet walking" id="pet" role="button" tabindex="0" aria-label="Tomi, tu mascota. Hacé clic para que te diga algo.">
+      <div class="body-wrap">
+        <svg viewBox="0 0 96 104" aria-hidden="true">
+          <g class="flip">
+            <ellipse class="foot l" cx="34" cy="96" rx="9" ry="5" fill="var(--tomato-dark)"/>
+            <ellipse class="foot r" cx="62" cy="96" rx="9" ry="5" fill="var(--tomato-dark)"/>
+            <ellipse cx="48" cy="60" rx="40" ry="36" fill="var(--tomato)"/>
+            <ellipse cx="34" cy="44" rx="10" ry="6" fill="#ffffff" opacity=".35"/>
+            <path d="M48 26 C40 18 30 20 26 24 C34 26 40 28 48 28 Z" fill="var(--leaf)"/>
+            <path d="M48 26 C56 18 66 20 70 24 C62 26 56 28 48 28 Z" fill="var(--leaf)"/>
+            <path d="M48 28 C46 20 47 13 52 8" stroke="var(--leaf)" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <ellipse class="eye" cx="40" cy="58" rx="4.5" ry="6" fill="#1d2b27"/>
+            <ellipse class="eye" cx="60" cy="58" rx="4.5" ry="6" fill="#1d2b27"/>
+            <circle class="eye" cx="41.5" cy="55.5" r="1.6" fill="#fff"/>
+            <circle class="eye" cx="61.5" cy="55.5" r="1.6" fill="#fff"/>
+            <path class="eye-closed" d="M35 59 Q40 63 45 59 M55 59 Q60 63 65 59" stroke="#1d2b27" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <ellipse cx="31" cy="68" rx="5" ry="3" fill="#ff9c8f" opacity=".8"/>
+            <ellipse cx="69" cy="68" rx="5" ry="3" fill="#ff9c8f" opacity=".8"/>
+            <path d="M45 69 Q50 74 55 69" stroke="#1d2b27" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </div>
+      <span class="zzz" aria-hidden="true">z z</span>
+    </div>
+    <div class="bubble" id="bubble" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <div class="dock">
+    <section class="panel glass" id="panel" aria-label="Temporizador">
+      <div class="main">
+        <div class="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="prog" id="prog" cx="60" cy="60" r="52"/></svg>
+          <div class="time" id="time">30:00</div>
+        </div>
+        <div class="phase">
+          <span class="chip" id="chip">Concentración</span>
+          <h2 id="phaseTitle">Listo para empezar</h2>
+          <p id="phaseSub">Después: 5 min de descanso</p>
+          <div class="controls">
+            <button class="btn primary" id="startBtn" type="button">Empezar</button>
+            <button class="btn" id="skipBtn" type="button">Saltar fase</button>
+            <button class="btn icon" id="resetBtn" type="button" title="Reiniciar" aria-label="Reiniciar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <details>
+        <summary>Ajustes</summary>
+        <div class="settings">
+          <label class="field" for="workMin">Trabajo <input type="number" id="workMin" min="1" max="120" value="30"> min</label>
+          <label class="field" for="breakMin">Descanso <input type="number" id="breakMin" min="1" max="60" value="5"> min</label>
+          <div class="seg" role="group" aria-label="Sonido">
+            <button type="button" id="soundOn" aria-pressed="true">Con sonido</button>
+            <button type="button" id="soundOff" aria-pressed="false">Silencio</button>
+          </div>
+          <button class="btn" id="notifyBtn" type="button">Activar avisos de Windows</button>
+          <p class="hint" id="hint">Dejá la app abierta (aunque esté minimizada): Tomi suena y te manda un aviso cuando toca descansar.</p>
+        </div>
+      </details>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), petEl = $('pet'), bubbleEl = $('bubble'), panel = $('panel');
+  const timeEl = $('time'), prog = $('prog'), chip = $('chip'), phaseTitle = $('phaseTitle'), phaseSub = $('phaseSub');
+  const startBtn = $('startBtn'), skipBtn = $('skipBtn'), resetBtn = $('resetBtn');
+  const workIn = $('workMin'), breakIn = $('breakMin'), tally = $('tally');
+  const soundOn = $('soundOn'), soundOff = $('soundOff'), notifyBtn = $('notifyBtn'), hint = $('hint');
+  const installBtn = $('installBtn'), floatBtn = $('floatBtn');
+  const CIRC = 2 * Math.PI * 52;
+  prog.style.strokeDasharray = CIRC;
+
+  // ---------- storage ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('tomi:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('tomi:' + k, JSON.stringify(v)); } catch {} }
+  };
+  const today = new Date().toDateString();
+  const settings = Object.assign({ work: 30, brk: 5, sound: true }, store.get('settings', {}));
+  const day = store.get('day', {});
+  let done = day.date === today ? day.count : 0;
+  workIn.value = settings.work; breakIn.value = settings.brk;
+  const save = () => store.set('settings', settings);
+
+  // ---------- timer ----------
+  let phase = 'work', running = false, endAt = 0, warned = false, halfSaid = false;
+  const total = () => (phase === 'work' ? settings.work : settings.brk) * 60000;
+  let remaining = total();
+  const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const leftNow = () => running ? endAt - Date.now() : remaining;
+
+  function renderTally() {
+    tally.innerHTML = '<span>Hoy</span>' + Array.from({ length: Math.max(4, done) }, (_, i) => `<i class="${i < done ? 'done' : ''}"></i>`).join('');
+  }
+  function render() {
+    const left = leftNow(), fresh = left >= total();
+    timeEl.textContent = fmt(left);
+    prog.style.strokeDashoffset = CIRC * (1 - Math.max(0, left) / total());
+    panel.classList.toggle('on-break', phase === 'break');
+    chip.textContent = phase === 'work' ? 'Concentración' : 'Descanso';
+    phaseTitle.textContent = phase === 'work'
+      ? (running ? 'Enfocado' : fresh ? 'Listo para empezar' : 'En pausa')
+      : (running ? 'Despegate de la pantalla' : 'Descanso en pausa');
+    phaseSub.textContent = phase === 'work' ? `Después: ${settings.brk} min de descanso` : `Después: ${settings.work} min de trabajo`;
+    startBtn.textContent = running ? 'Pausar' : fresh ? 'Empezar' : 'Seguir';
+    document.title = running ? `${fmt(left)} · ${phase === 'work' ? 'Trabajo' : 'Descanso'}` : 'Tomi Pomodoro';
+    if (pip) pip.render(left);
+  }
+
+  function start() { unlockAudio(); endAt = Date.now() + remaining; running = true; say(phase === 'work' ? pick(MSG.startWork) : pick(MSG.breakTips), 4500); render(); }
+  function pause() { remaining = Math.max(0, endAt - Date.now()); running = false; say('Dale, te espero acá.', 3000); render(); }
+  const toggle = () => running ? pause() : start();
+  function reset() { running = false; phase = 'work'; remaining = total(); warned = false; halfSaid = false; setMood('walking'); say('Empezamos de cero.', 2500); render(); }
+
+  function switchPhase(auto) {
+    if (phase === 'work') {
+      if (auto) { done++; store.set('day', { date: today, count: done }); renderTally(); }
+      phase = 'break'; remaining = total(); warned = false; halfSaid = false;
+      chime('break');
+      notify('¡Hora de descansar!', `Levantate ${settings.brk} minutos y estirá.`);
+      walkers.forEach((w) => w.goCenter());
+      setMood('alert');
+      say(pick(MSG.breakStart), 10000, 'big');
+      setTimeout(() => { if (phase === 'break') setMood('sleep'); }, 6000);
+    } else {
+      phase = 'work'; remaining = total(); warned = false; halfSaid = false;
+      chime('work');
+      notify('Se terminó el descanso', `A por otros ${settings.work} minutos.`);
+      setMood('alert');
+      say(pick(MSG.breakEnd), 7000, 'big');
+      setTimeout(() => { if (mood === 'alert') setMood('walking'); }, 3000);
+    }
+    if (running) endAt = Date.now() + remaining;
+    render();
+  }
+
+  setInterval(() => {
+    if (!running) return;
+    const left = endAt - Date.now();
+    if (phase === 'work' && !halfSaid && left <= total() / 2 && total() >= 600000) { halfSaid = true; say(pick(MSG.halfway), 4000); }
+    if (phase === 'work' && !warned && left <= 60000 && total() > 120000) { warned = true; say(pick(MSG.lastMinute), 5000); }
+    if (left <= 0) switchPhase(true); else render();
+  }, 500);
+
+  startBtn.addEventListener('click', toggle);
+  skipBtn.addEventListener('click', () => { unlockAudio(); switchPhase(false); });
+  resetBtn.addEventListener('click', reset);
+
+  function applySettings() {
+    const fresh = !running && remaining >= total();
+    settings.work = Math.min(120, Math.max(1, parseInt(workIn.value, 10) || 30));
+    settings.brk = Math.min(60, Math.max(1, parseInt(breakIn.value, 10) || 5));
+    workIn.value = settings.work; breakIn.value = settings.brk;
+    remaining = fresh ? total() : Math.min(remaining, total());
+    save(); render();
+  }
+  workIn.addEventListener('change', applySettings);
+  breakIn.addEventListener('change', applySettings);
+  function renderSound() { soundOn.setAttribute('aria-pressed', settings.sound); soundOff.setAttribute('aria-pressed', !settings.sound); }
+  soundOn.addEventListener('click', () => { settings.sound = true; save(); renderSound(); unlockAudio(); chime('work', 1); });
+  soundOff.addEventListener('click', () => { settings.sound = false; save(); renderSound(); });
+  renderSound();
+
+  // ---------- notifications ----------
+  const canNotify = 'Notification' in window;
+  function refreshNotify() {
+    if (!canNotify) { notifyBtn.hidden = true; return; }
+    if (Notification.permission === 'granted') { notifyBtn.textContent = 'Avisos activados'; notifyBtn.disabled = true; }
+    else if (Notification.permission === 'denied') { notifyBtn.hidden = true; hint.textContent = 'Los avisos están bloqueados en este navegador. Tomi te avisa igual con sonido y en pantalla.'; }
+  }
+  notifyBtn.addEventListener('click', async () => { try { await Notification.requestPermission(); } catch {} refreshNotify(); });
+  refreshNotify();
+  async function notify(title, body) {
+    if (!canNotify || Notification.permission !== 'granted') return;
+    const opts = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'tomi', renotify: true, requireInteraction: phase === 'break' };
+    try {
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if (reg) reg.showNotification(title, opts); else new Notification(title, opts);
+    } catch { try { new Notification(title, opts); } catch {} }
+  }
+
+  // ---------- sound ----------
+  let ctx = null;
+  function unlockAudio() { try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch {} }
+  // Alarm: the melody rings ALARM_TIMES times, about 1.5 s apart. Clicking anywhere stops it early.
+  const ALARM_TIMES = 5;
+  let alarmTimers = [];
+  function stopAlarm() { alarmTimers.forEach(clearTimeout); alarmTimers = []; }
+  function melody(kind) {
+    if (!ctx) return;
+    const notes = kind === 'break' ? [784, 659, 523, 659, 784] : [523, 659, 784, 1047];
+    notes.forEach((f, i) => {
+      const t = ctx.currentTime + i * 0.17, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.4);
+    });
+  }
+  function chime(kind, times = ALARM_TIMES) {
+    if (!settings.sound || !ctx) return;
+    stopAlarm();
+    for (let i = 0; i < times; i++) alarmTimers.push(setTimeout(() => melody(kind), i * 1500));
+    setTimeout(() => addEventListener('pointerdown', stopAlarm, { once: true }), 200);
+  }
+
+  // ---------- pet ----------
+  const MSG = {
+    startWork: [
+      '¡A concentrarse! Yo vigilo el reloj.', 'Modo foco activado. Te aviso en el descanso.', 'Vos trabajá, yo doy vueltas por acá.',
+      'Arrancamos. Una cosa por vez.', 'Silenciá el celu, que esto va en serio.', 'Treinta minutos de magia. ¡Dale!',
+      'Elegí UNA tarea y dale con todo.', 'Yo me encargo del tiempo, vos de lo demás.', 'Que empiece la función.',
+      'Cerrá las pestañas que no uses. Yo espero.', 'Respirá hondo y arrancamos.', 'Hoy se hace. Vamos.',
+      'Cronómetro en marcha. ¡A romperla!', 'Si te distraés, te miro feo. Con cariño.', 'Concentración nivel tomate maduro.'
+    ],
+    breakTips: [
+      'Tomá un vaso de agua.', 'Mirá algo lejos 20 segundos.', 'Estirá el cuello y los hombros.', 'Levantate y caminá un poco.',
+      'Respirá hondo tres veces.', 'Abrí la ventana y tomá aire.', 'Hacé girar las muñecas, que trabajaron mucho.',
+      'Parpadeá fuerte diez veces. Tus ojos te lo agradecen.', 'Tocate la punta de los pies. Bueno, intentalo.',
+      'Andá a buscar un mate. Yo te espero.', 'Mirá por la ventana. El mundo sigue ahí.', 'Sacudí las manos como si estuvieran mojadas.',
+      'Poné una canción que te guste.', 'Estirá la espalda hacia atrás, despacito.', 'Regá una planta. O mirala con cariño.',
+      'Hacé cinco sentadillas. Yo hago como que te veo.', 'Lavate la cara con agua fresca.', 'Relajá la mandíbula. Sí, la tenías apretada.',
+      'Charlá un ratito con alguien.', 'Comé una fruta. No me mires así, no un tomate.'
+    ],
+    pokeWork: [
+      '¡Seguí así!', 'Lo estás haciendo bárbaro.', 'Una tarea por vez.', '¿Y si cerrás esa pestaña que te distrae?',
+      'Te aviso cuando toque descansar.', 'Ya falta menos.', '¡Qué foco! Estoy orgulloso.', 'Paso a paso se llega lejos.',
+      'Hecho es mejor que perfecto.', '¿Tomaste agua? Bueno, después.', 'Sos una máquina. Una máquina linda.',
+      'No me hagas caso, seguí.', 'Shh, estoy contando segundos.', 'Uno, dos, tres... ¡perdón, sigo contando!',
+      'Me encanta verte trabajar.', 'Si te trabás, escribí lo primero que se te ocurra.', 'Postura derecha, ¿eh?',
+      'Ese mail puede esperar.', 'Vas a terminar antes de lo que pensás.', 'Soy un tomate, pero creo en vos.',
+      '¡Ey! Las redes sociales no se van a ir a ningún lado.', 'Hoy estás imparable.', 'Esto lo resolvés seguro.'
+    ],
+    pokeBreak: [
+      'Zzz... ¡eh, que estamos descansando!', 'Nada de pantallas, ¿eh?', 'Aprovechá para estirarte.', '¿Qué hacés acá? ¡Andá a descansar!',
+      'Ni se te ocurra abrir el mail.', 'Shh, estoy en mi siesta de tomate.', 'Descansar también es productivo.',
+      'Cinco minutos sin culpa.', 'Te ganaste este descanso.', 'Despegá los ojos de la pantalla, dale.'
+    ],
+    idle: [
+      'Tocá Empezar y te aviso cada 30 minutos.', '¡Hola! Soy Tomi.', 'Instalame y abrí el modo flotante: te acompaño mientras trabajás.',
+      '¿Arrancamos? Estoy listo.', 'Me aburro... ¿trabajamos un rato?', 'Treinta de trabajo, cinco de descanso. Fácil.',
+      '¿Sabías que "pomodoro" significa tomate en italiano? O sea, yo.', 'Podés cambiar los minutos en Ajustes.',
+      'Hacé clic en mí cuando quieras charlar.', 'Cuando quieras, empezamos.'
+    ],
+    halfway: ['¡Mitad del camino! Seguí así.', 'Ya pasó la mitad. Vas re bien.', 'Medio pomodoro adentro. ¡Vamos!'],
+    lastMinute: ['Queda 1 minuto para tu descanso.', 'Último minuto. ¡Cerrá esa idea!', 'Un minuto y te vas a estirar.'],
+    breakStart: ['¡Descansá {b} minutos! Levantate y estirá.', '¡Tiempo! Ahora {b} minutos de descanso.', '¡Pomodoro completado! Te ganaste {b} minutos.', '¡Basta por ahora! {b} minutos lejos de la pantalla.'],
+    breakEnd: ['¡Se terminó el descanso! Vamos con otra ronda.', '¡A la carga! Otros {w} minutos.', 'Descanso terminado. ¿Seguimos?', 'Recargado. ¡Vamos de nuevo!'],
+    morning: ['¡Buen día! ¿Arrancamos con energía?', 'Mañana productiva a la vista.'],
+    night: ['Se hizo tarde... no te olvides de dormir.', 'Trabajando de noche, ¿eh? Yo te acompaño.']
+  };
+  const lastPick = new Map();
+  // random phrase that never repeats the previous one of the same list
+  const pick = (a, vars = {}) => {
+    let t; do { t = a[Math.floor(Math.random() * a.length)]; } while (a.length > 1 && t === lastPick.get(a));
+    lastPick.set(a, t);
+    return t.replace('{b}', vars.b ?? settings.brk).replace('{w}', vars.w ?? settings.work);
+  };
+  let mood = 'walking';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // One walker per window (main page, and the floating window when open).
+  function makeWalker(win, pet, bubble, box, size) {
+    const W = { x: 0, y: 0, tx: 0, ty: 0, wait: 0, facing: 1, forced: false, until: 0, last: win.performance.now() };
+    const maxX = () => Math.max(0, box.clientWidth - size.w), maxY = () => Math.max(0, box.clientHeight - size.h);
+    W.newTarget = () => { W.tx = Math.random() * maxX(); W.ty = Math.random() < 0.6 ? maxY() : Math.random() * maxY(); };
+    W.goCenter = () => { W.tx = maxX() / 2; W.ty = maxY() / 2; W.forced = true; W.wait = 0; };
+    W.setMood = (m) => { pet.classList.remove('walking', 'alert', 'sleep'); pet.classList.add(m); };
+    W.say = (text, ms, cls) => { bubble.textContent = text; bubble.className = 'bubble' + (cls ? ' ' + cls : ''); bubble.hidden = false; W.until = win.performance.now() + ms; W.place(); };
+    W.place = () => {
+      const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+      let bx = W.x + size.w / 2 - bw / 2, by = W.y - bh - 8;
+      if (by < 4) by = W.y + size.h + 8;
+      bx = Math.max(4, Math.min(box.clientWidth - bw - 4, bx));
+      bubble.style.transform = `translate(${bx}px, ${by}px)`;
+    };
+    W.alive = true;
+    function frame(now) {
+      if (!W.alive) return;
+      const dt = Math.min(0.05, (now - W.last) / 1000); W.last = now;
+      if ((W.forced || (mood === 'walking' && !reduced)) && now > W.wait) {
+        const dx = W.tx - W.x, dy = W.ty - W.y, d = Math.hypot(dx, dy);
+        if (d < 3) { W.forced = false; if (mood === 'walking') pet.classList.remove('walking'); W.wait = now + 1500 + Math.random() * 3500; W.newTarget(); }
+        else {
+          if (mood === 'walking') pet.classList.add('walking');
+          const step = Math.min(d, (W.forced ? 170 : 50) * dt);
+          W.x += dx / d * step; W.y += dy / d * step;
+          if (Math.abs(dx) > 2) W.facing = dx < 0 ? -1 : 1;
+        }
+      }
+      W.x = Math.max(0, Math.min(maxX(), W.x)); W.y = Math.max(0, Math.min(maxY(), W.y));
+      pet.classList.toggle('face-left', W.facing < 0);
+      pet.style.transform = `translate(${W.x}px, ${W.y}px)`;
+      if (!bubble.hidden) { if (now > W.until) bubble.hidden = true; else W.place(); }
+      win.requestAnimationFrame(frame);
+    }
+    W.x = maxX() * 0.35; W.y = maxY() * 0.6; W.newTarget();
+    win.requestAnimationFrame(frame);
+    return W;
+  }
+
+  const mainWalker = makeWalker(window, petEl, bubbleEl, stage, { w: 96, h: 104 });
+  const walkers = [mainWalker];
+  function setMood(m) { mood = m; walkers.forEach((w) => w.setMood(m)); }
+  function say(text, ms = 4000, cls = '') { if (!cls && phase === 'break') cls = 'calm'; walkers.forEach((w) => w.say(text, ms, cls)); }
+  function poke() {
+    say(!running && phase === 'work' ? pick(MSG.idle) : pick(phase === 'work' ? MSG.pokeWork : MSG.pokeBreak));
+    if (mood !== 'alert') { const prev = mood; setMood('alert'); setTimeout(() => { if (mood === 'alert') setMood(prev === 'sleep' && phase === 'break' ? 'sleep' : 'walking'); }, 900); }
+  }
+  petEl.addEventListener('click', poke);
+  petEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); poke(); } });
+  // random chatter: every ~3 minutes while running, now and then while idle
+  setInterval(() => {
+    if (!bubbleEl.hidden) return;
+    if (running && Math.random() < 0.6) say(pick(phase === 'work' ? MSG.pokeWork : MSG.breakTips), 4500);
+    else if (!running && Math.random() < 0.3) say(pick(MSG.idle), 4500);
+  }, 3 * 60 * 1000);
+
+  // ---------- floating window (Document Picture-in-Picture, Chrome/Edge) ----------
+  let pip = null;
+  if ('documentPictureInPicture' in window) floatBtn.hidden = false;
+  floatBtn.addEventListener('click', async () => {
+    if (pip) { pip.win.close(); return; }
+    try {
+      const win = await documentPictureInPicture.requestWindow({ width: 300, height: 260 });
+      const doc = win.document;
+      doc.documentElement.lang = 'es';
+      doc.head.innerHTML = '<meta charset="utf-8"><title>Tomi</title>';
+      document.querySelectorAll('style').forEach((s) => doc.head.appendChild(s.cloneNode(true)));
+      doc.body.className = 'pip';
+      doc.body.innerHTML = `<div class="pip-wrap"><div class="pip-stage" id="pstage"><div class="bubble" id="pbubble" hidden></div></div>
+        <div class="pip-bar glass" id="pbar"><span class="dot"></span><span class="time" id="ptime"></span>
+        <button class="btn primary" id="pstart" type="button"></button></div></div>`;
+      const pet = petEl.cloneNode(true); pet.removeAttribute('id');
+      doc.getElementById('pstage').prepend(pet);
+      const w = makeWalker(win, pet, doc.getElementById('pbubble'), doc.getElementById('pstage'), { w: 72, h: 78 });
+      w.setMood(mood);
+      pet.addEventListener('click', poke);
+      doc.getElementById('pstart').addEventListener('click', toggle);
+      const ptime = doc.getElementById('ptime'), pstart = doc.getElementById('pstart'), pbar = doc.getElementById('pbar');
+      pip = { win, render(left) {
+        ptime.textContent = fmt(left);
+        pstart.textContent = running ? 'Pausar' : left >= total() ? 'Empezar' : 'Seguir';
+        pbar.classList.toggle('on-break', phase === 'break');
+      } };
+      walkers.push(w);
+      floatBtn.querySelector('.lbl').textContent = 'Cerrar flotante';
+      win.addEventListener('pagehide', () => {
+        w.alive = false; walkers.splice(walkers.indexOf(w), 1); pip = null;
+        floatBtn.querySelector('.lbl').textContent = 'Modo flotante';
+      });
+      render();
+      w.say('¡Acá estoy! Te acompaño encima de tus ventanas.', 4000);
+    } catch (e) { say('No pude abrir la ventanita flotante en este navegador.', 4000); }
+  });
+
+  // ---------- install (PWA) ----------
+  let deferred = null;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; if (!standalone) installBtn.hidden = false; });
+  installBtn.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    const { outcome } = await deferred.userChoice;
+    deferred = null; installBtn.hidden = true;
+    if (outcome === 'accepted') say('¡Listo! Ya me tenés en el menú Inicio.', 5000);
+  });
+  window.addEventListener('appinstalled', () => { installBtn.hidden = true; });
+  if (!standalone) {
+    setTimeout(() => {
+      if (installBtn.hidden) hint.textContent += ' Para instalarla en Windows, abrila en Edge o Chrome y usá el ícono de instalar de la barra de direcciones.';
+    }, 3000);
+  }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+
+  // ---------- boot ----------
+  renderTally(); render();
+  const hr = new Date().getHours();
+  setTimeout(() => say(hr >= 6 && hr < 11 ? pick(MSG.morning) : (hr >= 23 || hr < 5) ? pick(MSG.night) : '¡Hola! Soy Tomi. Tocá Empezar y te aviso cuando toque descansar.', 7000), 500);
+})();
+</script>
+</body>
+</html>
