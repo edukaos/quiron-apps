@@ -1,7 +1,7 @@
 {
   "name": "tomi-escritorio",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
     "iconos": "tauri icon ../pomodoro/icons/icon-512.png",
     "dev": "tauri dev",
