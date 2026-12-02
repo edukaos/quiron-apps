@@ -1,0 +1,13 @@
+{
+  "name": "tomi-escritorio",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "iconos": "tauri icon ../pomodoro/icons/icon-512.png",
+    "dev": "tauri dev",
+    "armar": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

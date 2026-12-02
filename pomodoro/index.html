@@ -210,7 +210,37 @@ body.pip{overflow:hidden}
 .time{letter-spacing:0}
 /* Poppins es un poco más ancha: así «Con sonido / Silencio» sigue en la misma fila que Trabajo y Descanso */
 .settings{column-gap:16px}
+/* ── Modo escritorio (app de Windows): ventana transparente del tamaño de la pantalla, Tomi suelto y una píldora flotante ── */
+html.desk,html.desk body{background:transparent}
+.desk .bar{display:none}
+.desk .stage{position:fixed;inset:0}
+.desk .glass,.desk .bubble{background:var(--sheen),var(--glass-strong)}
+.desk .dock{position:fixed;right:18px;bottom:18px;padding:0;z-index:6}
+.desk .panel{width:auto;max-width:none;padding:8px 10px 8px 8px;border-radius:999px;gap:0;transition:border-radius .2s var(--ease)}
+.desk .main{gap:10px}
+.desk .ring{width:58px;height:58px}
+.desk .ring circle{stroke-width:10}
+.desk .time{font-size:14px}
+.desk .phase{flex-direction:row;align-items:center;gap:10px}
+.desk .phase > :is(.chip,h2,p),.desk #skipBtn,.desk #resetBtn,.desk #hideBtn,.desk details{display:none}
+.desk .controls{margin:0;flex-wrap:nowrap}
+.desk .tally{margin:0 4px}
+.desk .tally span{display:none}
+.desk .dock.near .panel{border-radius:var(--r-panel);padding:16px 18px;gap:12px;width:480px}
+.desk .dock.near .main{gap:16px}
+.desk .dock.near .ring{width:96px;height:96px}
+.desk .dock.near .time{font-size:22px}
+.desk .dock.near .phase{flex-direction:column;align-items:stretch;gap:4px}
+.desk .dock.near .phase > :is(.chip,h2,p){display:revert}
+.desk .dock.near .phase > .chip{display:inline-block}
+.desk .dock.near :is(#skipBtn,#resetBtn,#hideBtn){display:inline-flex}
+.desk .dock.near details{display:block}
+.desk .dock.near .controls{flex-wrap:wrap}
+.desk .dock.near .tally{margin:2px 0 0}
+.desk .dock.near .tally span{display:inline}
+.desk #notifyBtn{display:none}
 </style>
+<script>if ('__TAURI__' in window || new URLSearchParams(location.search).has('desk')) document.documentElement.classList.add('desk');</script>
 </head>
 <body>
 <div class="app">
@@ -273,6 +303,7 @@ body.pip{overflow:hidden}
           <div class="controls">
             <button class="btn primary" id="startBtn" type="button">Empezar</button>
             <button class="btn" id="skipBtn" type="button">Saltar fase</button>
+            <button class="btn" id="hideBtn" type="button" hidden title="Tomi sigue contando. Volvé a mostrarlo desde el ícono junto al reloj de Windows.">Ocultar</button>
             <button class="btn icon" id="resetBtn" type="button" title="Reiniciar" aria-label="Reiniciar">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>
             </button>
@@ -514,13 +545,14 @@ body.pip{overflow:hidden}
     return t.replace('{b}', vars.b ?? settings.brk).replace('{w}', vars.w ?? settings.work);
   };
   let mood = 'walking';
+  const DESK = document.documentElement.classList.contains('desk');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // One walker per window (main page, and the floating window when open).
   function makeWalker(win, pet, bubble, box, size) {
     const W = { x: 0, y: 0, tx: 0, ty: 0, wait: 0, facing: 1, forced: false, until: 0, last: win.performance.now() };
     const maxX = () => Math.max(0, box.clientWidth - size.w), maxY = () => Math.max(0, box.clientHeight - size.h);
-    W.newTarget = () => { W.tx = Math.random() * maxX(); W.ty = Math.random() < 0.6 ? maxY() : Math.random() * maxY(); };
+    W.newTarget = () => { W.tx = Math.random() * maxX(); W.ty = Math.random() < (DESK && win === window ? 0.92 : 0.6) ? maxY() : (DESK && win === window ? maxY() * (0.55 + Math.random() * 0.45) : Math.random() * maxY()); };
     W.goCenter = () => { W.tx = maxX() / 2; W.ty = maxY() / 2; W.forced = true; W.wait = 0; };
     W.setMood = (m) => { pet.classList.remove('walking', 'alert', 'sleep'); pet.classList.add(m); };
     W.say = (text, ms, cls) => { bubble.textContent = text; bubble.className = 'bubble' + (cls ? ' ' + cls : ''); bubble.hidden = false; W.until = win.performance.now() + ms; W.place(); };
@@ -551,7 +583,7 @@ body.pip{overflow:hidden}
       if (!bubble.hidden) { if (now > W.until) bubble.hidden = true; else W.place(); }
       win.requestAnimationFrame(frame);
     }
-    W.x = maxX() * 0.35; W.y = maxY() * 0.6; W.newTarget();
+    W.x = maxX() * 0.35; W.y = DESK && win === window ? maxY() : maxY() * 0.6; W.newTarget();
     win.requestAnimationFrame(frame);
     return W;
   }
@@ -610,6 +642,42 @@ body.pip{overflow:hidden}
       w.say('¡Acá estoy! Te acompaño encima de tus ventanas.', 4000);
     } catch (e) { say('No pude abrir la ventanita flotante en este navegador.', 4000); }
   });
+
+  // ---------- desktop app (Tauri): clicks go through the window except over Tomi and the pill ----------
+  if (DESK) {
+    floatBtn.remove(); installBtn.remove();
+    hint.textContent = 'Tomi vive en tu escritorio. Acercá el mouse a la píldora para ver todo, y usá el ícono junto al reloj de Windows para ocultarlo o salir.';
+    const dock = document.querySelector('.dock'), hideBtn = $('hideBtn');
+    document.querySelector('.phase').appendChild(tally);
+    hideBtn.hidden = false;
+    const T = window.__TAURI__;
+    const win = T && T.window.getCurrentWindow();
+    hideBtn.addEventListener('click', () => { if (win) win.hide(); });
+    const near = (r, x, y, pad) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+    let ignoring = null, open = false, lastNear = 0;
+    const apply = (x, y) => {
+      const dr = document.querySelector('.panel').getBoundingClientRect();
+      const nearDock = near(dr, x, y, open ? 24 : 36);
+      if (nearDock) lastNear = Date.now();
+      const keepOpen = nearDock || (document.hasFocus() && dock.contains(document.activeElement)) || Date.now() - lastNear < 600;
+      if (keepOpen !== open) { open = keepOpen; dock.classList.toggle('near', open); }
+      const hit = nearDock || near(petEl.getBoundingClientRect(), x, y, 4);
+      if (win && ignoring !== !hit) { ignoring = !hit; win.setIgnoreCursorEvents(!hit).catch(() => {}); }
+    };
+    if (win) {
+      let busy = false;
+      setInterval(async () => {
+        if (busy) return; busy = true;
+        try {
+          const [c, o, k] = await Promise.all([T.window.cursorPosition(), win.outerPosition(), win.scaleFactor()]);
+          apply((c.x - o.x) / k, (c.y - o.y) / k);
+        } catch {} finally { busy = false; }
+      }, 60);
+    } else {
+      // preview in a normal browser (?desk): same behaviour with the real mouse
+      addEventListener('mousemove', (e) => apply(e.clientX, e.clientY));
+    }
+  }
 
   // ---------- install (PWA) ----------
   let deferred = null;
