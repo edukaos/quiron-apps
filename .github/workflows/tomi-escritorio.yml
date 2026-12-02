@@ -1,0 +1,38 @@
+# Arma el instalador de Tomi Pomodoro para Windows (escritorio/) y lo sube al release "tomi-escritorio".
+# El botón «Descargar para Windows» del portal apunta a releases/latest/download/Tomi-Pomodoro-Windows.exe.
+# Se corre a mano (Actions > Tomi de escritorio > Run workflow) o solo cuando cambia escritorio/ en main.
+name: Tomi de escritorio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['escritorio/**']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: escritorio/src-tauri
+      - name: Armar instalador
+        working-directory: escritorio
+        run: |
+          npm install
+          npm run armar
+      - name: Subir al release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./escritorio/src-tauri/tauri.conf.json').version")
+          cp escritorio/src-tauri/target/release/bundle/nsis/*-setup.exe Tomi-Pomodoro-Windows.exe
+          TAG="tomi-escritorio-v$VERSION"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Tomi Pomodoro $VERSION para Windows" --notes "Instalador de Tomi Pomodoro de escritorio. Tomi camina por tu escritorio con fondo transparente; las mejoras de la web llegan solas sin reinstalar." --latest
+          gh release upload "$TAG" Tomi-Pomodoro-Windows.exe --clobber

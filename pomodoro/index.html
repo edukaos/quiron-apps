@@ -211,6 +211,33 @@ body.pip{overflow:hidden}
 .time{letter-spacing:0}
 /* Poppins es un poco más ancha: así «Con sonido / Silencio» sigue en la misma fila que Trabajo y Descanso */
 .settings{column-gap:16px}
+/* ── Impresora: con cada pomodoro Tomi imprime una figurita capa a capa ── */
+.printer{flex:none;width:92px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.printer svg{width:76px;height:76px;overflow:visible}
+.printer .ghost{fill:none;stroke:var(--track);stroke-width:1.6;stroke-dasharray:3 3}
+.printer .bed{fill:var(--track)}
+.printer .lines{stroke:rgba(0,0,0,.16);stroke-width:1}
+.printer .nozzle{transition:transform .9s linear}
+.printer .nozzle .head{animation:none}
+.printer.printing .nozzle .head{animation:nozzle 1.6s ease-in-out infinite alternate}
+@keyframes nozzle{from{transform:translateX(-26px)}to{transform:translateX(26px)}}
+.printer.idle .nozzle{opacity:.45}
+.printer .cap{font-size:11px;line-height:1.3;color:var(--text-3);font-weight:500}
+.printer .cap b{display:block;color:var(--text-2);font-weight:600}
+details:not([open]) > .shelf{display:none}
+.shelf{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;align-items:flex-end}
+.shelf figure{margin:0;width:54px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--text-3)}
+.shelf svg{width:44px;height:44px}
+.shelf .lines{stroke:rgba(0,0,0,.16);stroke-width:1}
+.shelf p{margin:0;font-size:12px;color:var(--text-3);width:100%}
+.desk .printer{width:auto}
+.desk .printer svg{width:44px;height:44px}
+.desk .printer .cap{display:none}
+.desk .dock.near .printer{width:92px}
+.desk .dock.near .printer svg{width:76px;height:76px}
+.desk .dock.near .printer .cap{display:block}
+@media (prefers-reduced-motion:reduce){.printer .nozzle .head{animation:none!important}}
+@media (max-width:560px){html:not(.desk) .printer{flex-direction:row;width:auto;gap:10px;text-align:left}html:not(.desk) .printer svg{width:52px;height:52px}}
 /* ── Modo escritorio (app de Windows): ventana transparente del tamaño de la pantalla, Tomi suelto y una píldora flotante ── */
 html.desk,html.desk body{background:transparent}
 .desk .bar{display:none}
@@ -297,6 +324,19 @@ html.desk,html.desk body{background:transparent}
           <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="prog" id="prog" cx="60" cy="60" r="52"/></svg>
           <div class="time" id="time">30:00</div>
         </div>
+        <div class="printer idle" id="printer" title="Con cada pomodoro Tomi imprime una capa más. Cuatro pomodoros, una figurita nueva para tu colección.">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <clipPath id="fillClip"><rect id="fillRect" x="0" y="92" width="100" height="0"/></clipPath>
+              <pattern id="layerLines" width="100" height="3.2" patternUnits="userSpaceOnUse"><line class="lines" x1="0" y1="3" x2="100" y2="3"/></pattern>
+            </defs>
+            <rect class="bed" x="6" y="92" width="88" height="4" rx="2"/>
+            <path class="ghost" id="figGhost"/>
+            <g clip-path="url(#fillClip)"><path id="figFill" fill-rule="evenodd"/><rect x="0" y="0" width="100" height="100" fill="url(#layerLines)"/></g>
+            <g class="nozzle" id="nozzle"><g class="head"><path d="M42 -10 h16 v8 l-5 6 h-6 l-5 -6z" fill="var(--text-2)"/><rect x="48" y="4" width="4" height="3" fill="var(--accent)"/></g></g>
+          </svg>
+          <span class="cap" id="printCap"></span>
+        </div>
         <div class="phase">
           <span class="chip" id="chip">Concentración</span>
           <h2 id="phaseTitle">Listo para empezar</h2>
@@ -311,6 +351,10 @@ html.desk,html.desk body{background:transparent}
           </div>
         </div>
       </div>
+      <details id="shelfBox">
+        <summary id="shelfSum">Tu colección</summary>
+        <div class="shelf" id="shelf"></div>
+      </details>
       <details>
         <summary>Ajustes</summary>
         <div class="settings">
@@ -359,7 +403,29 @@ html.desk,html.desk body{background:transparent}
   let remaining = total();
   // Keep the running clock across reloads: save the state, and on load catch up on the time that passed while closed.
   const saveTimer = () => store.set('timer', { phase, running, endAt, remaining, warned, halfSaid });
+  // ---------- printer: GOAL pomodoros print one figurine, that goes to the collection ----------
+  const FIGS = [
+    { n: 'Barquito', c: '#7FDBFF', d: 'M10 64 L90 64 L78 88 L24 88 Z M30 64 L30 44 L62 44 L62 64 Z M44 44 L44 26 L56 26 L56 44 Z' },
+    { n: 'Cubo de calibración', c: '#F5C451', d: 'M50 22 L84 38 L84 74 L50 90 L16 74 L16 38 Z' },
+    { n: 'Maceta', c: '#4FB86C', d: 'M30 58 L70 58 L64 88 L36 88 Z M24 50 L76 50 L76 60 L24 60 Z M48 50 C40 40 30 36 28 20 C42 24 48 34 52 50 Z M52 50 C60 40 70 36 72 20 C58 24 52 34 48 50 Z' },
+    { n: 'Cohete', c: '#B79CFF', d: 'M50 10 C64 24 66 50 62 74 L38 74 C34 50 36 24 50 10 Z M50 30 m-7 0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M38 56 L22 84 L38 76 Z M62 56 L78 84 L62 76 Z M42 74 L58 74 L54 88 L46 88 Z' },
+    { n: 'Gatito', c: '#FF9F5A', d: 'M24 44 L28 14 L44 30 L56 30 L72 14 L76 44 C80 66 64 78 50 78 C36 78 20 66 24 44 Z M26 76 L74 76 L74 88 L26 88 Z' },
+    { n: 'Mini Tomi', c: '#EF5444', d: 'M50 34 C74 34 88 50 88 66 C88 82 72 90 50 90 C28 90 12 82 12 66 C12 50 26 34 50 34 Z M50 36 C42 24 32 26 28 30 C36 32 42 34 50 38 Z M50 36 C58 24 68 26 72 30 C64 32 58 34 50 38 Z' }
+  ];
+  const GOAL = 4;
+  const print = Object.assign({ fig: 0, pomos: 0, shelf: [] }, store.get('print', {}));
+  let justPrinted = null;
+  function addPrint(at) {
+    print.pomos++;
+    if (print.pomos >= GOAL) {
+      justPrinted = FIGS[print.fig % FIGS.length].n;
+      print.shelf.push({ f: print.fig % FIGS.length, d: new Date(at).toISOString().slice(0, 10) });
+      print.fig++; print.pomos = 0;
+    }
+    store.set('print', print);
+  }
   function addDone(at) {
+    addPrint(at);
     const d = new Date(at).toDateString();
     if (d !== today) return; // a pomodoro that ended on another day doesn't count for today
     done++; store.set('day', { date: today, count: done });
@@ -394,6 +460,7 @@ html.desk,html.desk body{background:transparent}
     startBtn.textContent = running ? 'Pausar' : fresh ? 'Empezar' : 'Seguir';
     document.title = running ? `${fmt(left)} · ${phase === 'work' ? 'Trabajo' : 'Descanso'}` : 'Tomi Pomodoro';
     if (pip) pip.render(left);
+    renderPrint(left);
   }
 
   function start() { unlockAudio(); endAt = Date.now() + remaining; running = true; saveTimer(); say(phase === 'work' ? pick(MSG.startWork) : pick(MSG.breakTips), 4500); render(); }
@@ -410,6 +477,7 @@ html.desk,html.desk body{background:transparent}
       walkers.forEach((w) => w.goCenter());
       setMood('alert');
       say(pick(MSG.breakStart), 10000, 'big');
+      if (justPrinted) { const n = justPrinted; justPrinted = null; renderShelf(); setTimeout(() => say(`¡Terminé de imprimir: ${n}! La guardé en tu colección.`, 8000, 'big'), 10500); }
       setTimeout(() => { if (phase === 'break') setMood('sleep'); }, 6000);
     } else {
       phase = 'work'; remaining = total(); warned = false; halfSaid = false;
@@ -700,6 +768,36 @@ html.desk,html.desk body{background:transparent}
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
+
+  // ---------- printer render ----------
+  const printerEl = $('printer'), figFill = $('figFill'), figGhost = $('figGhost'), fillRect = $('fillRect'), nozzle = $('nozzle'), printCap = $('printCap');
+  const shelfEl = $('shelf'), shelfSum = $('shelfSum');
+  const Y0 = 92, Y1 = 8; // build plate and top of the tallest figure, in SVG units
+  let shownFig = -1;
+  function renderPrint(left) {
+    const i = print.fig % FIGS.length, f = FIGS[i];
+    if (shownFig !== i) { shownFig = i; figFill.setAttribute('d', f.d); figFill.setAttribute('fill', f.c); figGhost.setAttribute('d', f.d); }
+    const frac = phase === 'work' ? Math.max(0, Math.min(1, 1 - left / total())) : 0;
+    const p = Math.min(1, (print.pomos + frac) / GOAL);
+    const layers = Math.round(p * (Y0 - Y1) / 3.2) * 3.2; // grow in whole layers
+    fillRect.setAttribute('y', Y0 - layers); fillRect.setAttribute('height', layers);
+    nozzle.style.transform = `translateY(${Y0 - layers - 6}px)`;
+    const printing = running && phase === 'work';
+    printerEl.classList.toggle('printing', printing); printerEl.classList.toggle('idle', !printing);
+    printCap.innerHTML = `<b>${f.n}</b>${print.pomos} de ${GOAL} pomodoros`;
+  }
+  function figSvg(i) {
+    const f = FIGS[i];
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${f.d}" fill="${f.c}" fill-rule="evenodd"/></svg>`;
+  }
+  function renderShelf() {
+    const n = print.shelf.length;
+    shelfSum.textContent = n ? `Tu colección (${n})` : 'Tu colección';
+    shelfEl.innerHTML = n
+      ? print.shelf.slice().reverse().map((it) => `<figure title="${FIGS[it.f].n}, ${it.d.split('-').reverse().join('/')}">${figSvg(it.f)}<figcaption>${it.d.slice(8, 10)}/${it.d.slice(5, 7)}</figcaption></figure>`).join('')
+      : `<p>Con cada pomodoro imprimo una capa. A los ${GOAL}, la figurita queda acá.</p>`;
+  }
+  renderShelf();
 
   // ---------- boot ----------
   renderTally(); render();
