@@ -313,7 +313,8 @@ body.pip{overflow:hidden}
     get(k, d) { try { const v = localStorage.getItem('tomi:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem('tomi:' + k, JSON.stringify(v)); } catch {} }
   };
-  const today = new Date().toDateString();
+  const dayKey = () => new Date().toDateString();
+  let today = dayKey();
   const settings = Object.assign({ work: 30, brk: 5, sound: true }, store.get('settings', {}));
   const day = store.get('day', {});
   let done = day.date === today ? day.count : 0;
@@ -324,6 +325,24 @@ body.pip{overflow:hidden}
   let phase = 'work', running = false, endAt = 0, warned = false, halfSaid = false;
   const total = () => (phase === 'work' ? settings.work : settings.brk) * 60000;
   let remaining = total();
+  // Keep the running clock across reloads: save the state, and on load catch up on the time that passed while closed.
+  const saveTimer = () => store.set('timer', { phase, running, endAt, remaining, warned, halfSaid });
+  function addDone(at) {
+    const d = new Date(at).toDateString();
+    if (d !== today) return; // a pomodoro that ended on another day doesn't count for today
+    done++; store.set('day', { date: today, count: done });
+  }
+  (function restore() {
+    const t = store.get('timer', null);
+    if (!t || (t.phase !== 'work' && t.phase !== 'break')) return;
+    phase = t.phase; running = !!t.running; warned = !!t.warned; halfSaid = !!t.halfSaid;
+    if (!running) { remaining = Math.min(Math.max(0, +t.remaining || 0), total()) || total(); return; }
+    endAt = +t.endAt || Date.now();
+    for (let i = 0; i < 500 && endAt <= Date.now(); i++) {
+      if (phase === 'work') { addDone(endAt); phase = 'break'; } else phase = 'work';
+      endAt += total(); warned = false; halfSaid = false;
+    }
+  })();
   const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   const leftNow = () => running ? endAt - Date.now() : remaining;
 
@@ -345,14 +364,14 @@ body.pip{overflow:hidden}
     if (pip) pip.render(left);
   }
 
-  function start() { unlockAudio(); endAt = Date.now() + remaining; running = true; say(phase === 'work' ? pick(MSG.startWork) : pick(MSG.breakTips), 4500); render(); }
-  function pause() { remaining = Math.max(0, endAt - Date.now()); running = false; say('Dale, te espero acá.', 3000); render(); }
+  function start() { unlockAudio(); endAt = Date.now() + remaining; running = true; saveTimer(); say(phase === 'work' ? pick(MSG.startWork) : pick(MSG.breakTips), 4500); render(); }
+  function pause() { remaining = Math.max(0, endAt - Date.now()); running = false; saveTimer(); say('Dale, te espero acá.', 3000); render(); }
   const toggle = () => running ? pause() : start();
-  function reset() { running = false; phase = 'work'; remaining = total(); warned = false; halfSaid = false; setMood('walking'); say('Empezamos de cero.', 2500); render(); }
+  function reset() { running = false; phase = 'work'; remaining = total(); warned = false; halfSaid = false; saveTimer(); setMood('walking'); say('Empezamos de cero.', 2500); render(); }
 
   function switchPhase(auto) {
     if (phase === 'work') {
-      if (auto) { done++; store.set('day', { date: today, count: done }); renderTally(); }
+      if (auto) { addDone(Date.now()); renderTally(); }
       phase = 'break'; remaining = total(); warned = false; halfSaid = false;
       chime('break');
       notify('¡Hora de descansar!', `Levantate ${settings.brk} minutos y estirá.`);
@@ -369,14 +388,15 @@ body.pip{overflow:hidden}
       setTimeout(() => { if (mood === 'alert') setMood('walking'); }, 3000);
     }
     if (running) endAt = Date.now() + remaining;
-    render();
+    saveTimer(); render();
   }
 
   setInterval(() => {
+    if (dayKey() !== today) { today = dayKey(); done = 0; store.set('day', { date: today, count: 0 }); renderTally(); }
     if (!running) return;
     const left = endAt - Date.now();
-    if (phase === 'work' && !halfSaid && left <= total() / 2 && total() >= 600000) { halfSaid = true; say(pick(MSG.halfway), 4000); }
-    if (phase === 'work' && !warned && left <= 60000 && total() > 120000) { warned = true; say(pick(MSG.lastMinute), 5000); }
+    if (phase === 'work' && !halfSaid && left <= total() / 2 && total() >= 600000) { halfSaid = true; saveTimer(); say(pick(MSG.halfway), 4000); }
+    if (phase === 'work' && !warned && left <= 60000 && total() > 120000) { warned = true; saveTimer(); say(pick(MSG.lastMinute), 5000); }
     if (left <= 0) switchPhase(true); else render();
   }, 500);
 
@@ -390,7 +410,7 @@ body.pip{overflow:hidden}
     settings.brk = Math.min(60, Math.max(1, parseInt(breakIn.value, 10) || 5));
     workIn.value = settings.work; breakIn.value = settings.brk;
     remaining = fresh ? total() : Math.min(remaining, total());
-    save(); render();
+    save(); saveTimer(); render();
   }
   workIn.addEventListener('change', applySettings);
   breakIn.addEventListener('change', applySettings);
@@ -615,6 +635,8 @@ body.pip{overflow:hidden}
   // ---------- boot ----------
   renderTally(); render();
   const hr = new Date().getHours();
+  if (running && phase === 'break') setMood('sleep');
+  if (running) setTimeout(() => say(phase === 'work' ? 'Volviste: sigo contando donde estábamos.' : 'Seguimos con el descanso.', 5000), 500); else
   setTimeout(() => say(hr >= 6 && hr < 11 ? pick(MSG.morning) : (hr >= 23 || hr < 5) ? pick(MSG.night) : '¡Hola! Soy Tomi. Tocá Empezar y te aviso cuando toque descansar.', 7000), 500);
 })();
 </script>
