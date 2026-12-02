@@ -267,6 +267,11 @@ html.desk,html.desk body{background:transparent}
 .desk .dock.near .tally{margin:2px 0 0}
 .desk .dock.near .tally span{display:inline}
 .desk #notifyBtn{display:none}
+/* Tomi oculto: no se ve nada y todos los clics pasan; vuelve solo cuando termina un pomodoro o un descanso */
+html.tomi-off :is(.pet,.bubble,.dock){display:none!important}
+#goOnBtn{display:none}
+.desk .dock.alerting #goOnBtn{display:inline-flex}
+.desk .dock.alerting .panel{box-shadow:inset 0 0 0 2px var(--accent),var(--edge),var(--shadow)}
 </style>
 <script>if ('__TAURI__' in window || new URLSearchParams(location.search).has('desk')) document.documentElement.classList.add('desk');</script>
 </head>
@@ -344,7 +349,8 @@ html.desk,html.desk body{background:transparent}
           <div class="controls">
             <button class="btn primary" id="startBtn" type="button">Empezar</button>
             <button class="btn" id="skipBtn" type="button">Saltar fase</button>
-            <button class="btn" id="hideBtn" type="button" hidden title="Tomi sigue contando. Volvé a mostrarlo desde el ícono junto al reloj de Windows.">Ocultar</button>
+            <button class="btn primary" id="goOnBtn" type="button">Seguir</button>
+            <button class="btn" id="hideBtn" type="button" hidden title="Tomi sigue contando y vuelve a aparecer cuando termine el pomodoro o el descanso. También lo mostrás desde el ícono junto al reloj de Windows.">Ocultar</button>
             <button class="btn icon" id="resetBtn" type="button" title="Reiniciar" aria-label="Reiniciar">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>
             </button>
@@ -468,7 +474,9 @@ html.desk,html.desk body{background:transparent}
   const toggle = () => running ? pause() : start();
   function reset() { running = false; phase = 'work'; remaining = total(); warned = false; halfSaid = false; saveTimer(); setMood('walking'); say('Empezamos de cero.', 2500); render(); }
 
+  let deskWake = () => {}; // desktop app: bring Tomi back when a phase ends (set below)
   function switchPhase(auto) {
+    deskWake();
     if (phase === 'work') {
       if (auto) { addDone(Date.now()); renderTally(); }
       phase = 'break'; remaining = total(); warned = false; halfSaid = false;
@@ -721,16 +729,28 @@ html.desk,html.desk body{background:transparent}
     hideBtn.hidden = false;
     const T = window.__TAURI__;
     const win = T && T.window.getCurrentWindow();
-    hideBtn.addEventListener('click', () => { if (win) win.hide(); });
+    // «Ocultar» esconde a Tomi dentro de la ventana (así puede volver solo); el ícono de la bandeja sigue ocultando la ventana entera.
+    let off = false, wasOff = false, alertUntil = 0;
+    const setOff = (v) => { off = v; document.documentElement.classList.toggle('tomi-off', v); if (v) { alertUntil = 0; dock.classList.remove('alerting'); } };
+    hideBtn.addEventListener('click', () => setOff(true));
+    deskWake = () => {
+      wasOff = off; setOff(false);
+      if (win && win.show) win.show().catch(() => {}); // si se ocultó desde la bandeja (necesita la app 1.2 o más nueva)
+      alertUntil = Date.now() + 60000; dock.classList.add('alerting');
+    };
+    $('goOnBtn').addEventListener('click', () => { alertUntil = 0; dock.classList.remove('alerting'); if (wasOff) setOff(true); });
+    startBtn.addEventListener('click', () => { if (alertUntil) { alertUntil = 0; dock.classList.remove('alerting'); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && off) setOff(false); });
     const near = (r, x, y, pad) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
     let ignoring = null, open = false, lastNear = 0;
     const apply = (x, y) => {
       const dr = document.querySelector('.panel').getBoundingClientRect();
       const nearDock = near(dr, x, y, open ? 24 : 36);
       if (nearDock) lastNear = Date.now();
-      const keepOpen = nearDock || (document.hasFocus() && dock.contains(document.activeElement)) || Date.now() - lastNear < 600;
+      if (alertUntil && Date.now() > alertUntil) { alertUntil = 0; dock.classList.remove('alerting'); if (wasOff && !nearDock) setOff(true); }
+      const keepOpen = !off && (nearDock || !!alertUntil || (document.hasFocus() && dock.contains(document.activeElement)) || Date.now() - lastNear < 600);
       if (keepOpen !== open) { open = keepOpen; dock.classList.toggle('near', open); }
-      const hit = nearDock || near(petEl.getBoundingClientRect(), x, y, 4);
+      const hit = !off && (nearDock || near(petEl.getBoundingClientRect(), x, y, 4));
       if (win && ignoring !== !hit) { ignoring = !hit; win.setIgnoreCursorEvents(!hit).catch(() => {}); }
     };
     if (win) {
