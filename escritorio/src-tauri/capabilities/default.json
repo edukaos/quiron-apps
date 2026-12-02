@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "La página de Tomi (en la web) solo puede manejar su propia ventana: dejar pasar clics, saber dónde está el mouse y ocultarse.",
+  "windows": ["tomi"],
+  "remote": {
+    "urls": ["https://apps.quiron3d.com/*", "https://*.quiron-apps.pages.dev/*"]
+  },
+  "permissions": [
+    "core:window:allow-set-ignore-cursor-events",
+    "core:window:allow-cursor-position",
+    "core:window:allow-outer-position",
+    "core:window:allow-scale-factor",
+    "core:window:allow-hide"
+  ]
+}
