@@ -6,6 +6,8 @@
 <title>Tomi Pomodoro</title>
 <meta name="description" content="Pomodoro con mascota: Tomi pasea por tu pantalla y te avisa cada 30 minutos que toca descansar 5. Instalable en Windows.">
 <meta name="theme-color" content="#081424">
+<link rel="preload" href="fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -198,6 +200,16 @@ body.pip{overflow:hidden}
   .controls{justify-content:center}
 }
 @media (prefers-reduced-motion:reduce){.pet .body-wrap,.pet .foot,.pet .eye{animation:none!important}}
+/* ── Sistema de diseño Quirón: Poppins (negrita al 94 %) e IBM Plex Mono para números, servidas desde la app ── */
+@font-face{font-family:"Poppins";font-style:normal;font-weight:100 500;font-display:swap;src:url(fonts/poppins-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-style:normal;font-weight:550 900;font-display:swap;size-adjust:94%;src:url(fonts/poppins-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:100 500;font-display:swap;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:550 900;font-display:swap;src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+:root{--font:"Poppins","Segoe UI",system-ui,-apple-system,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+.time,.field input{font-family:var(--mono)}
+.time{letter-spacing:0}
+/* Poppins es un poco más ancha: así «Con sonido / Silencio» sigue en la misma fila que Trabajo y Descanso */
+.settings{column-gap:16px}
 </style>
 </head>
 <body>
