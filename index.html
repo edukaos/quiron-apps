@@ -7,13 +7,18 @@
 <meta name="description" content="Apps gratuitas de Quirón para impresión 3D: diseñá lámparas, modelá piezas, generá bandejas organizadoras, calculá cuánto cobrar y aprendé con el curso Capa a Capa.">
 <meta name="theme-color" content="#081424">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,700;1,400&display=swap">
 <meta property="og:title" content="Apps de Quirón">
 <meta property="og:description" content="Herramientas para impresión 3D: Qlamps, Constructor 3D, Cotizador, TrayForge 3D, Tomi Pomodoro y el curso Capa a Capa.">
 <meta property="og:image" content="https://lamps.quiron3d.com/screenshot-wide.jpg">
 <meta property="og:url" content="https://apps.quiron3d.com/">
 <style>
 :root{
-  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  /* Sistema de diseño Quirón: Poppins Bold en títulos, Regular en texto */
+  --sans:Poppins,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --sheen:linear-gradient(160deg,rgba(255,255,255,.085) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.035) 100%);
   --bg:#081424;--card:rgba(14,30,50,.74);--edge:rgba(159,185,229,.16);--ink:#F4F6FC;--ink2:#D3DEEF;--muted:#AFC5E6;
   --accent:#F5C451;--accentInk:#F7CE70;--glow1:rgba(40,74,120,.55);--glow2:rgba(245,196,81,.09);--magenta:#E600FF;
   color-scheme:dark;
@@ -36,15 +41,15 @@ a{color:inherit}
 .top nav a{font-size:14px;color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:12px}
 .top nav a:hover{color:var(--ink);background:var(--card)}
 .hero{padding:56px 0 36px;max-width:760px}
-.eyebrow{font-size:12px;font-weight:650;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
-h1{margin:0;font-size:clamp(34px,6vw,56px);line-height:1.04;letter-spacing:-.035em;font-weight:750}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+h1{margin:0;font-size:clamp(34px,6vw,56px);line-height:1.04;letter-spacing:-.025em;font-weight:700}
 h1 em{font-style:normal;color:var(--accent)}
 .lead{margin:18px 0 0;font-size:clamp(17px,2.2vw,19px);color:var(--ink2);max-width:620px}
 /* tarjetas */
 .apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 @media (max-width:760px){.apps{grid-template-columns:1fr}}
 .app{position:relative;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;text-decoration:none;color:inherit;
-  background:var(--card);box-shadow:inset 0 0 0 1px var(--edge),0 18px 46px rgba(2,9,20,.28);
+  background:var(--sheen),var(--card);box-shadow:inset 0 0 0 1px var(--edge),inset 0 1px 0 rgba(255,255,255,.14),0 18px 46px rgba(2,9,20,.28);
   -webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);transition:transform .2s ease,box-shadow .2s ease}
 .app:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px rgba(245,196,81,.45),0 26px 60px rgba(2,9,20,.38)}
 .app:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
@@ -54,13 +59,13 @@ h1 em{font-style:normal;color:var(--accent)}
 .body{display:flex;flex-direction:column;gap:10px;padding:20px 22px 22px;flex:1}
 .name{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .name h2{margin:0;font-size:22px;letter-spacing:-.02em;font-weight:700}
-.tag{font-size:12px;font-weight:650;padding:3px 9px;border-radius:999px;background:rgba(245,196,81,.16);color:var(--accentInk)}
+.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(245,196,81,.16);color:var(--accentInk)}
 .body p{margin:0;color:var(--ink2);font-size:15px}
 .body ul{margin:2px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
 .body li{font-size:13px;color:var(--muted);padding:4px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--edge)}
 .go{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .url{font-size:13px;color:var(--muted)}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:14px;background:var(--accent);color:#1A1405;font-weight:700;font-size:15px;
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--accent);color:#1A1405;font-weight:700;font-size:15px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 8px 22px rgba(245,196,81,.26)}
 .btn svg{width:18px;height:18px}
 /* bloque inferior */
