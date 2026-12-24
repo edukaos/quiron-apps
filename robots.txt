@@ -1,0 +1,4 @@
+# Páginas públicas de Apps de Quirón
+User-agent: *
+Allow: /
+Sitemap: https://apps.quiron3d.com/sitemap.xml
